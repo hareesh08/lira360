@@ -9,6 +9,8 @@ One topic per file. Parents link to children; they do not retell them. The code 
 | Architecture / module lookup | [architecture/index.md](architecture/index.md) |
 | Coding conventions | [code-style.md](code-style.md) |
 | Database schema snapshot | [schema.sql](schema.sql) |
+| Known issues and resolutions | [issues-tracker.md](issues-tracker.md) |
+| Future feature plans | [plan/](plan/) |
 | Commit and changelog rules | [commit-style.md](commit-style.md) |
 | Task workflow | [../.agents/workflows/](../.agents/workflows/) |
 | Scoped tasks | [../.agents/tasks/](../.agents/tasks/) |

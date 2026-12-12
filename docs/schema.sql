@@ -1,11 +1,11 @@
 -- Lira360 database schema snapshot
 --
--- Status: no SQL database exists yet (ADR-002).
--- This file is a placeholder. Do not invent tables.
---
--- When the data layer lands:
---   1. Replace this file with the complete current schema: tables, columns,
---      types, constraints, indexes, triggers, and views.
---   2. Update it in the same commit as every schema or migration change.
---   3. Keep migrations, or the database creation code, as the source of truth.
---   4. Do not include seed data or user data.
+-- Source of truth: android/modules/storage/src/main/java/com/hdp/lira360/storage/LiraDatabase.kt
+-- Database: lira360.db (Room v1)
+
+CREATE TABLE IF NOT EXISTS user_profile (
+  id TEXT NOT NULL PRIMARY KEY,
+  name TEXT NOT NULL,
+  completed_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);

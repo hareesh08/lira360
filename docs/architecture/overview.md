@@ -2,73 +2,83 @@
 
 ## What the product is
 
-Lira360 is an Android-first, offline-first "Jira for life": people organize life areas and spaces, set short- and long-term goals, break them into tasks and habits, keep streaks, earn rewards, and share achievement cards. The repository currently contains only the Android Studio Compose starter; the React Native UI and product features are not implemented yet.
+Lira360 is an Android-first, offline-first "Jira for life": people organize life areas and spaces, set short- and long-term goals, break them into tasks and habits, keep streaks, earn rewards, and share achievement cards. The project has migrated to React Native `0.89.0` (New Architecture + Hermes + `react-native-reanimated`) under `src/` and `android/`, starting with the Welcome ("Life Born") → Dashboard shell.
 
 ## Topology (current code)
 
 ```mermaid
 flowchart TD
-    U[User] --> A[MainActivity]
-    A --> E[enableEdgeToEdge]
-    A --> C[setContent]
-    C --> T[Lira360Theme]
-    T --> S[Scaffold]
-    S --> G[Greeting]
-    R[res resources] --> A
-    A --> F[Android framework]
+    U[User] --> MA[MainActivity : ReactActivity]
+    MA --> APP[src/app/App.tsx]
+    APP --> B[useWelcomeBootstrap]
+    B --> W[WelcomeScreen + LifeOrb]
+    B --> R[Root: first-run gate]
+    R --> O[OnboardingFlow: name & age]
+    R --> D[DashboardScreen: Today / Me tabs]
+    O --> D
+    R <--> LS["LocalStore Turbo Module<br/>(Room SQLite + JSON KV)"]
 
-    subgraph Build
-        W[Gradle wrapper 9.6.0] --> P[AGP 9.4.1 and Compose plugin 2.2.10]
-        P --> M[:app module]
-        V[libs.versions.toml] --> P
+    subgraph Android
+        MApp[MainApplication : ReactApplication] --> P[:app module]
     end
 ```
 
-One application process, one Gradle module, no persistence, and no network layer. The target UI/platform split is recorded in [ADR-001](decisions/ADR-001.md) and [ADR-004](decisions/ADR-004.md) but is not implemented.
+One application process, `android/` Gradle root (`:app`), offline-first persistence via the `LocalStore` Turbo Module (Room SQLite + `SharedPreferences` JSON key-value cache), and offline-only release manifest (debug-only `INTERNET` for Metro). See [ADR-001](decisions/ADR-001.md), [ADR-002](decisions/ADR-002.md), and [ADR-004](decisions/ADR-004.md).
 
 ## Architectural principles (current)
 
-1. One deployable module: `:app` is the only source module declared in `settings.gradle.kts`.
-2. One UI entry point: the launcher `MainActivity` sets Compose content in `onCreate`; there is no Application subclass.
-3. Module dependency and plugin versions live in `gradle/libs.versions.toml`; the wrapper and foojay resolver are pinned in their own files. Build scripts use aliases.
-4. Builds are wrapper-pinned: Gradle 9.6.0 and its SHA-256 are fixed in `gradle/wrapper/gradle-wrapper.properties`.
-5. Compose is transitional: the approved target is React Native UI (New Architecture, Hermes) plus a Kotlin platform layer ([ADR-001](decisions/ADR-001.md), [ADR-004](decisions/ADR-004.md)). The target tree is `src/{app,features,shared,specs}` plus `android/{app,core,modules}`. Compose is frozen: only migration-blocking fixes; do not add new Compose product UI.
+1. One deployable module: `:app` is the primary application module declared in `android/settings.gradle`.
+2. One UI entry point: the launcher `MainActivity` is a `ReactActivity` hosting `src/app/App.tsx`; `MainApplication` owns the React host (`getDefaultReactHost`) and registers `LocalStorePackage`.
+3. Build configuration lives in `android/settings.gradle`, `android/build.gradle`, `android/gradle.properties`, and `android/app/build.gradle`, using `@react-native/gradle-plugin` and `autolinkLibrariesWithApp()`.
+4. Builds are wrapper-pinned: Gradle `9.4.1` is configured in `android/gradle/wrapper/gradle-wrapper.properties`, targeting `arm64-v8a` by default (`reactNativeArchitectures=arm64-v8a`).
+5. React Native (`0.89.0`, New Architecture, Hermes) owns all product UI under `src/{app,features,shared,specs}`; Kotlin owns the Android host and Turbo Native Modules ([ADR-001](decisions/ADR-001.md), [ADR-004](decisions/ADR-004.md)).
 6. The MVP is offline-first: no backend or network code exists; see [ADR-002](decisions/ADR-002.md).
-7. The SDK contract is fixed: compile 37, target 37, min 24, Java 11 source/target (`app/build.gradle.kts`). This satisfies the rules' targetSdk 36 or higher baseline.
+7. The SDK contract is fixed: compile 37, target 37, min 24 (`android/build.gradle`).
 8. Docs are a cache of the code: when a page disagrees with source, fix the page in the same change ([rules](../../.agents/rules/rules.md)).
-9. The native boundary is spec-first: Turbo Native Modules with typed TypeScript specs and Codegen; legacy bridge modules are forbidden ([ADR-004](decisions/ADR-004.md)).
+9. The native boundary is spec-first: Turbo Native Modules with typed TypeScript specs (`src/specs/`) and Codegen; legacy bridge modules are forbidden ([ADR-004](decisions/ADR-004.md)).
 
 ## Project and target table
 
 | Name | Output | Purpose | Source path |
 | --- | --- | --- | --- |
-| `:app` | Debug or release APK | Android application | `app/` |
-| `:app:assembleDebug` | APK | Debug build | `app/build.gradle.kts` |
-| `:app:testDebugUnitTest` | JVM test report | Local unit tests | `app/src/test/` |
-| `:app:connectedDebugAndroidTest` | Instrumented report | Device or emulator tests | `app/src/androidTest/` |
-| `:app:lintDebug` | Lint report | Android lint | `app/build.gradle.kts` |
-| Gradle wrapper | Build tool | Pinned Gradle distribution | `gradle/wrapper/` |
+| `:app` | Debug or release APK | Android application | `android/app/` |
+| `:app:assembleDebug` | APK | Debug build | `android/app/build.gradle` |
+| `:app:testDebugUnitTest` | JVM test report | Local unit tests | `android/app/src/test/` |
+| `:app:lintDebug` | Lint report | Android lint | `android/app/build.gradle` |
+| Gradle wrapper | Build tool | Pinned Gradle `9.4.1` distribution | `android/gradle/wrapper/` |
+| JS / TS checks | Typecheck, lint, Jest | React Native UI & logic verification | `package.json` |
+| Web preview | Vite dev server | Browser check of real components via `react-native-web` | `web/`, `vite.config.ts` |
 
 ## Startup order
 
-1. Android launches `com.hdp.lira360.MainActivity` from the manifest intent filter.
-2. `MainActivity.onCreate` calls `enableEdgeToEdge()` and `setContent`.
-3. `Lira360Theme` wraps `Scaffold`, which hosts `Greeting`.
-4. No Application subclass, dependency-injection container, database, or network initialization exists.
+1. Android launches `com.hdp.lira360.MainActivity` (`ReactActivity`) from the manifest intent filter; `MainApplication` initializes SoLoader/React host and registers `LocalStorePackage`.
+2. Hermes runs `index.js` -> `src/app/App.tsx`.
+3. `WelcomeScreen` plays the first-launch "Life Born" or returning time-of-day intro while `useWelcomeBootstrap` reads `lira360_quick_kv` (`loadQuickLaunchContext`) and hydrates local state.
+4. Once `phase === 'ready'`, `Root` (`src/app/Root.tsx`) checks `loadProfile()` (JSON KV read-through -> Room SQLite fallback) and routes to `OnboardingFlow` (no profile), the age-only step (profile without `age`), or `DashboardScreen`.
 
 ## Build and test commands
 
-Windows PowerShell from the repository root:
+Windows PowerShell:
 
 ```powershell
+# JS / TS verification (from repository root)
+npx.cmd tsc --noEmit
+npm.cmd run lint
+npm.cmd test -- --watchAll=false
+
+# Browser UI preview (dev only, no Gradle)
+npm.cmd run web
+
+# Android native build & checks (from android/)
+Push-Location android
 .\gradlew.bat :app:assembleDebug
 .\gradlew.bat :app:testDebugUnitTest
-.\gradlew.bat :app:connectedDebugAndroidTest
 .\gradlew.bat :app:lintDebug
+Pop-Location
 ```
 
 On macOS or Linux, use `./gradlew` with the same tasks.
 
-Prerequisites: JDK 21 (detected in this environment), Android SDK platform 37, and `sdk.dir` in `local.properties`. The wrapper downloads Gradle 9.6.0 on first use.
+Prerequisites: JDK 21, Android SDK platform 37, and `sdk.dir` in `android/local.properties`.
 
-`TODO(verify): record the first successful build date and any warnings.` Two build attempts were interrupted before completion; no successful build is recorded yet. See [build tooling](modules/build-tooling.md) for version policy.
+`assembleDebug` and `assembleRelease` both produce installable APKs; release signs with the debug keystore and is not a store build. Kapt/Room build requirements are recorded in [build tooling](modules/build-tooling.md).

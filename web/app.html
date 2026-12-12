@@ -1,0 +1,64 @@
+﻿<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Lira360</title>
+    <style>
+      html,
+      body,
+      #root {
+        height: 100%;
+        margin: 0;
+        background: #000;
+        overflow: hidden;
+      }
+      /* React Native views assume a flex column parent, like a native root view. */
+      #root {
+        display: flex;
+        flex-direction: column;
+      }
+      body {
+        -webkit-font-smoothing: antialiased;
+      }
+      #fatal {
+        position: fixed;
+        inset: 0;
+        margin: 0;
+        padding: 16px;
+        background: #140c0c;
+        color: #ff8f7a;
+        font: 12px/1.5 ui-monospace, monospace;
+        white-space: pre-wrap;
+        z-index: 99;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <pre id="fatal" hidden></pre>
+    <script>
+      // Surfaces load/render failures in the preview frame instead of a black screen.
+      (function () {
+        var box = document.getElementById('fatal');
+        function show(message) {
+          box.hidden = false;
+          box.textContent += message + '\n\n';
+        }
+        window.addEventListener('error', function (event) {
+          show('ERROR: ' + (event.message || '') + '\n' + (event.filename || '') + ':' + (event.lineno || ''));
+        });
+        window.addEventListener('unhandledrejection', function (event) {
+          show('REJECTION: ' + String(event.reason && (event.reason.stack || event.reason.message) || event.reason));
+        });
+        var root = document.getElementById('root');
+        setTimeout(function () {
+          if (root && root.childElementCount === 0) {
+            show('Root is still empty after 4s - check the Vite terminal for module errors.');
+          }
+        }, 4000);
+      })();
+    </script>
+    <script type="module" src="./main.tsx"></script>
+  </body>
+</html>

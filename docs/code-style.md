@@ -10,9 +10,10 @@
 
 Current:
 
-- UI: `app/src/main/java/com/hdp/lira360/`; theme: `ui/theme`.
-- Manifest: `app/src/main/AndroidManifest.xml`; resources: `app/src/main/res/`.
-- Tests: `app/src/test` (JVM), `app/src/androidTest` (device).
+- UI: `src/{app,features,shared,specs}` (React Native 0.89, TypeScript); theme: `src/app/theme/`.
+- Android host: `android/app/src/main/java/com/hdp/lira360/`; storage sources: `android/modules/storage/src/main/java/com/hdp/lira360/storage/`.
+- Manifest: `android/app/src/main/AndroidManifest.xml`; resources: `android/app/src/main/res/`.
+- Tests: co-located `__tests__` (`*.test.ts` / `*.test.tsx`) for Jest; no JVM or instrumented test sources yet.
 
 Target (rules section 3):
 
@@ -51,14 +52,18 @@ Target (rules section 3):
 
 - User strings in `res/values/strings.xml`; theme names `Theme.<App>`; styles `PascalCase`.
 - Launcher assets in `mipmap-*`; do not rename without updating the manifest.
-- Kotlin DSL only; use catalog aliases; no module `repositories {}`.
+- Current build scripts are Groovy (`android/*.gradle`) from the React Native template. Kotlin DSL plus a version catalog is the target convention (rules section 1); migrate in a dedicated build change.
+- No module `repositories {}`.
 - Keep `gradle.properties` flags intentional; verify any configuration-cache change.
 
 ## Checks
 
 ```powershell
-.\gradlew.bat :app:lintDebug
-.\gradlew.bat :app:testDebugUnitTest
+node node_modules/typescript/bin/tsc --noEmit
+node node_modules/eslint/bin/eslint.js src __tests__ --quiet
+node node_modules/jest/bin/jest.js --silent
+Push-Location android; .\gradlew.bat :app:lintDebug; Pop-Location
+Push-Location android; .\gradlew.bat :app:testDebugUnitTest; Pop-Location
 ```
 
 Limits and DoD live in [the rules](../.agents/rules/rules.md). Do not reformat unrelated files.

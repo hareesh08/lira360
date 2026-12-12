@@ -1,6 +1,6 @@
 # Commit Style
 
-Current state: no git repository, no CI, no changelog, no signing. Rules apply after `git init`.
+Current state: no git repository or CI; both build types are signed with the debug keystore, so there is no production signing. Rules apply after `git init`.
 
 ## Titles
 
@@ -25,10 +25,10 @@ Conventional Commits: `type(scope): imperative summary`.
 
 ## Versioning
 
-- `versionCode = 1`, `versionName = "1.0"` in `app/build.gradle.kts` until ADR-001 moves the module.
+- `versionCode = 1`, `versionName = "1.0"` in `android/app/build.gradle`.
 - SemVer for `versionName`; increasing integer for `versionCode`.
 - Never keep two version sources.
-- Signing is missing; release verification is blocked until [the foundation task](../.agents/tasks/foundation-tooling.md) adds it.
+- No production signing config exists; store signing remains blocked until [the foundation task](../.agents/tasks/foundation-tooling.md) adds it. Local release builds sign with the debug keystore.
 
 ## Branches and PRs
 

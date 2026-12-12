@@ -61,7 +61,7 @@ CI gates in section 11 are not configured; run locally. See [the tooling task](.
 - `targetSdk` 36+; `minSdk` 24.
 - Versions pinned; JS lockfile and catalog committed.
 
-Current: Compose template, React Native not installed, targetSdk 37.
+Current: React Native 0.89.0 (New Architecture, Hermes), targetSdk 37, `android/` Gradle root.
 
 ## 2. File limits (MUST)
 
@@ -158,6 +158,8 @@ export default TurboModuleRegistry.getEnforcing<Spec>('DeviceInfo');
 7. Update docs and `docs/schema.sql` in the same change.
 8. Query the graph before grep/rg when `graphify-out/graph.json` exists.
 9. **Learn-alongside explanations:** Explain the **facts, coding reasons (why)**, and **how the logic handles it** side-by-side while coding; use **Mermaid flow diagrams / 1000-foot diagrams** to illustrate architecture and control flow.
+10. **Mandatory module docs (MUST):** Every new feature or module (`src/features/<name>`, `android/<module>`) MUST have a matching `docs/architecture/modules/<name>.md` page and an updated row in `docs/architecture/index.md` in the same change.
+11. **Pre-reply audit gate (MUST):** Before sending a final response, audit every item in Section 13 (Definition of done) and explicitly report any unchecked item or gap.
 
 ## 13. Definition of done
 - [ ] Within limits; typed; errors handled.
@@ -165,7 +167,7 @@ export default TurboModuleRegistry.getEnforcing<Spec>('DeviceInfo');
 - [ ] Permissions, security, privacy reviewed.
 - [ ] Accessibility checked.
 - [ ] `docs/schema.sql` updated if the schema changed.
-- [ ] Docs updated and index links resolve.
+- [ ] Module docs (`docs/architecture/modules/<name>.md`) created/updated and `docs/architecture/index.md` links resolve.
 - [ ] Build and tests run; gaps reported.
 - [ ] Device verification: debug now; release only after signing exists.
 
